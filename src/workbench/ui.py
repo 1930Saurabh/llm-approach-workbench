@@ -570,15 +570,15 @@ with experiment_tab:
                 step=64,
             )
 
-            st.checkbox(
+            use_judge = st.checkbox(
                 "LLM-as-a-judge evaluation",
                 value=False,
-                disabled=True,
                 help=(
-                    "A separate judge provider is not configured yet."
+                    "Uses a separate Groq model (openai/gpt-oss-120b) "
+                    "to score each answer. Judge tokens and latency are "
+                    "tracked separately; judge pricing is currently unknown."
                 ),
             )
-            use_judge = False
 
         st.divider()
 
