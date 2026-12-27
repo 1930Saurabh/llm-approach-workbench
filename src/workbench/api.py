@@ -1,62 +1,38 @@
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
-from pypdf import PdfReader
 
-from workbench.approaches.base import BaseApproach
 from workbench.approaches.cot import ChainOfThoughtApproach
 from workbench.approaches.direct import DirectApproach
 from workbench.approaches.few_shot import FewShotApproach
 from workbench.approaches.plan_execute import PlanExecuteApproach
 from workbench.approaches.rag import RAGApproach
 from workbench.approaches.react import ReActApproach
-from workbench.metrics.evaluator import QualityEvaluator
 from workbench.metrics.pricing import PricingEngine
 from workbench.providers.base import LLMProvider, ModelParams
 from workbench.providers.groq import GroqProvider
+from workbench.providers.openai import OpenAIProvider
 from workbench.runner import BenchmarkRunner
 from workbench.store.db import SQLiteStore
 from workbench.store.models import Sweep, Task
 
 MODEL_NAME = "openai/gpt-oss-20b"
+OPENAI_MODEL_NAME = "gpt-4.1-mini"
 
 
 class SweepRequest(BaseModel):
-    tasks: list[Task] = Field(min_length=1)
-    approaches: list[str] = Field(min_length=1)
+    tasks: list[Task]
+    approaches: list[str]
     params: ModelParams = Field(default_factory=ModelParams)
     repeats: int = Field(default=3, ge=1)
     max_budget_usd: float | None = Field(default=None, gt=0)
     confirm_over_budget: bool = False
     use_judge: bool = False
-
-
-def load_pdf_documents(docs_dir: Path) -> list[str]:
-    """Extract one text document per readable PDF."""
-    documents = []
-
-    if not docs_dir.exists():
-        return documents
-
-    for pdf_path in sorted(docs_dir.glob("*.pdf")):
-        try:
-            reader = PdfReader(pdf_path)
-            text = "\n".join(
-                page.extract_text() or "" for page in reader.pages
-            ).strip()
-        except Exception as exc:
-            raise ValueError(
-                f"Could not read PDF {pdf_path.name}: {exc}"
-            ) from exc
-
-        if text:
-            documents.append(f"Source: {pdf_path.name}\n{text}")
-
-    return documents
+    provider: Literal["groq", "openai"] = "groq"
 
 
 def create_app(
@@ -64,86 +40,114 @@ def create_app(
     provider: LLMProvider | None = None,
     provider_name: str | None = None,
     model: str | None = None,
-    approaches: dict[str, BaseApproach] | None = None,
+    approaches: dict[str, Any] | None = None,
     judge_provider: LLMProvider | None = None,
     judge_model: str | None = None,
+    providers: dict[str, tuple[LLMProvider, str]] | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="LLM Approach Workbench",
         description="Benchmark and compare different LLM approaches.",
-        version="0.1.0",
+        version="1.0.0",
     )
 
     app.state.runner = runner
-    app.state.provider = provider
-    app.state.provider_name = provider_name
-    app.state.model = model
     app.state.approaches = approaches or {}
     app.state.judge_provider = judge_provider
     app.state.judge_model = judge_model
 
+    # Register multiple providers or preserve the original single-provider setup.
+    if providers is not None:
+        app.state.providers = providers
+    elif provider is not None and provider_name and model:
+        app.state.providers = {
+            provider_name: (provider, model)
+        }
+    else:
+        app.state.providers = {}
+
+    def retrieve_runs(sweep_id: str):
+        store = app.state.runner.store
+
+        if hasattr(store, "get_runs"):
+            return store.get_runs(sweep_id)
+
+        return store.list_runs(sweep_id)
+
     @app.get("/health")
-    def health_check():
+    def health():
         return {
             "status": "healthy",
             "service": "LLM Approach Workbench",
             "benchmark_configured": (
                 app.state.runner is not None
-                and app.state.provider is not None
+                and bool(app.state.providers)
             ),
+            "available_providers": list(app.state.providers.keys()),
         }
 
     @app.post("/sweeps")
-    def create_sweep(request: SweepRequest) -> dict[str, Any]:
-        if (
-            app.state.runner is None
-            or app.state.provider is None
-            or app.state.provider_name is None
-            or app.state.model is None
-        ):
+    def create_sweep(request: SweepRequest):
+        if app.state.runner is None:
             raise HTTPException(
                 status_code=503,
-                detail=(
-                    "Benchmark runtime unavailable. "
-                    "Configure GROQ_API_KEY."
-                ),
+                detail="Benchmark runtime is not configured.",
             )
 
-        selected_approaches = []
+        # Validate approaches before provider selection.
+        selected_approaches = {}
 
-        for name in request.approaches:
-            approach = app.state.approaches.get(name)
+        for approach_name in request.approaches:
+            approach = app.state.approaches.get(approach_name)
 
             if approach is None:
-                if name == "rag":
-                    detail = (
-                        "RAG is unavailable. Add readable PDF files "
-                        "to the project docs/ folder."
-                    )
-                else:
-                    detail = f"Unknown approach: {name}"
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Unknown approach: {approach_name}",
+                )
 
-                raise HTTPException(status_code=400, detail=detail)
+            selected_approaches[approach_name] = approach
 
-            selected_approaches.append(approach)
-
-        if request.use_judge and (
-            app.state.judge_provider is None
-            or app.state.judge_model is None
-        ):
+        if not selected_approaches:
             raise HTTPException(
                 status_code=400,
-                detail="Judge provider and model are not configured.",
+                detail="At least one approach must be selected.",
+            )
+
+        # Resolve the requested provider.
+        selected_provider = app.state.providers.get(request.provider)
+
+        # Backward compatibility for single-provider configurations.
+        if (
+            selected_provider is None
+            and len(app.state.providers) == 1
+        ):
+            selected_provider = next(
+                iter(app.state.providers.values())
+            )
+
+        if selected_provider is None:
+            raise HTTPException(
+                status_code=503,
+                detail=f"Provider '{request.provider}' is not configured.",
+            )
+
+        active_provider, active_model = selected_provider
+
+        if request.use_judge and app.state.judge_provider is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Judge provider is not configured.",
             )
 
         sweep = Sweep(
             config_snapshot={
-                "provider": app.state.provider_name,
-                "model": app.state.model,
+                "provider": request.provider,
+                "model": active_model,
                 "approaches": request.approaches,
+                "repeats": request.repeats,
                 "temperature": request.params.temperature,
                 "max_output_tokens": request.params.max_output_tokens,
-                "repeats": request.repeats,
                 "use_judge": request.use_judge,
             }
         )
@@ -153,86 +157,136 @@ def create_app(
         try:
             summary = app.state.runner.run_sweep(
                 tasks=request.tasks,
-                approaches=selected_approaches,
-                provider=app.state.provider,
-                provider_name=app.state.provider_name,
-                model=app.state.model,
+                approaches=list(selected_approaches.values()),
+                provider=active_provider,
                 params=request.params,
                 repeats=request.repeats,
                 sweep_id=sweep.id,
                 max_budget_usd=request.max_budget_usd,
                 confirm_over_budget=request.confirm_over_budget,
-                evaluator=QualityEvaluator(),
                 judge_provider=(
-                    app.state.judge_provider if request.use_judge else None
+                    app.state.judge_provider
+                    if request.use_judge
+                    else None
                 ),
                 judge_model=(
-                    app.state.judge_model if request.use_judge else None
+                    app.state.judge_model
+                    if request.use_judge
+                    else None
                 ),
             )
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            raise HTTPException(
+                status_code=400,
+                detail=str(exc),
+            ) from exc
         except KeyError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-
-        updated_sweep = app.state.runner.store.get_sweep(sweep.id)
-
-        return {
-            "sweep": jsonable_encoder(updated_sweep or sweep),
-            "summary": jsonable_encoder(summary),
-        }
-
-    @app.get("/sweeps/{sweep_id}")
-    def get_sweep(sweep_id: str) -> dict[str, Any]:
-        if app.state.runner is None:
             raise HTTPException(
-                status_code=503,
-                detail="Benchmark runtime is not configured.",
-            )
-
-        sweep = app.state.runner.store.get_sweep(sweep_id)
-
-        if sweep is None:
-            raise HTTPException(status_code=404, detail="Sweep not found.")
-
-        return {
-            "sweep": jsonable_encoder(sweep),
-            "runs": jsonable_encoder(
-                app.state.runner.store.list_runs(sweep_id)
-            ),
-        }
-
-    @app.get("/sweeps/{sweep_id}/runs")
-    def get_sweep_runs(sweep_id: str) -> list[dict[str, Any]]:
-        if app.state.runner is None:
-            raise HTTPException(
-                status_code=503,
-                detail="Benchmark runtime is not configured.",
-            )
-
-        sweep = app.state.runner.store.get_sweep(sweep_id)
-
-        if sweep is None:
-            raise HTTPException(status_code=404, detail="Sweep not found.")
+                status_code=404,
+                detail=str(exc),
+            ) from exc
 
         return jsonable_encoder(
-            app.state.runner.store.list_runs(sweep_id)
+            {
+                "sweep": sweep,
+                "summary": summary,
+            }
         )
+
+    @app.get("/sweeps/{sweep_id}")
+    def get_sweep(sweep_id: str):
+        if app.state.runner is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Benchmark runtime is not configured.",
+            )
+
+        sweep = app.state.runner.store.get_sweep(sweep_id)
+
+        if sweep is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Sweep not found.",
+            )
+
+        runs = retrieve_runs(sweep_id)
+
+        return jsonable_encoder(
+            {
+                "sweep": sweep,
+                "runs": runs,
+            }
+        )
+
+    @app.get("/sweeps/{sweep_id}/runs")
+    def get_sweep_runs(sweep_id: str):
+        if app.state.runner is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Benchmark runtime is not configured.",
+            )
+
+        sweep = app.state.runner.store.get_sweep(sweep_id)
+
+        if sweep is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Sweep not found.",
+            )
+
+        return jsonable_encoder(retrieve_runs(sweep_id))
 
     return app
 
 
-def create_default_app(project_root: Path | None = None) -> FastAPI:
-    """Build the local application runtime from project configuration."""
-    root = project_root or Path(__file__).resolve().parents[2]
+def load_pdf_documents(docs_dir: Path) -> list[str]:
+    from pypdf import PdfReader
+    from pypdf.errors import PdfReadError
 
-    store = SQLiteStore(root / "data" / "workbench.db")
-    pricing = PricingEngine(root / "config" / "models.yaml")
-    runner = BenchmarkRunner(store=store, pricing=pricing)
+    documents = []
 
-    documents = load_pdf_documents(root / "docs")
+    if not docs_dir.exists():
+        return documents
 
-    approaches: dict[str, BaseApproach] = {
+    for pdf_path in docs_dir.glob("*.pdf"):
+        try:
+            reader = PdfReader(str(pdf_path))
+            text = "\n".join(
+                page.extract_text() or ""
+                for page in reader.pages
+            )
+
+            if text.strip():
+                documents.append(text)
+
+        except (PdfReadError, OSError, ValueError) as exc:
+            print(f"Could not read {pdf_path.name}: {exc}")
+
+    return documents
+
+def create_default_app(
+    project_root: Path | None = None,
+) -> FastAPI:
+    if project_root is None:
+        project_root = Path(__file__).resolve().parents[2]
+
+    data_dir = project_root / "data"
+    config_dir = project_root / "config"
+    docs_dir = project_root / "docs"
+
+    data_dir.mkdir(parents=True, exist_ok=True)
+
+    store = SQLiteStore(data_dir / "workbench.db")
+    pricing_engine = PricingEngine(config_dir / "models.yaml")
+
+    runner = BenchmarkRunner(
+        store=store,
+        pricing_engine=pricing_engine,
+    )
+
+    documents = load_pdf_documents(docs_dir)
+
+    approaches = {
         "direct": DirectApproach(),
         "cot": ChainOfThoughtApproach(),
         "react": ReActApproach(),
@@ -243,18 +297,33 @@ def create_default_app(project_root: Path | None = None) -> FastAPI:
     if documents:
         approaches["rag"] = RAGApproach(documents=documents)
 
+    providers: dict[str, tuple[LLMProvider, str]] = {}
+
     try:
-        provider = GroqProvider(model=MODEL_NAME)
+        groq_provider = GroqProvider(model=MODEL_NAME)
+        providers["groq"] = (groq_provider, MODEL_NAME)
     except ValueError:
-        provider = None
+        pass
+
+    try:
+        openai_provider = OpenAIProvider(model=OPENAI_MODEL_NAME)
+        providers["openai"] = (
+            openai_provider,
+            OPENAI_MODEL_NAME,
+        )
+    except ValueError:
+        pass
+
+    default_provider = providers.get("groq")
 
     return create_app(
         runner=runner,
-        provider=provider,
-        provider_name="groq" if provider else None,
-        model=MODEL_NAME if provider else None,
+        provider=default_provider[0] if default_provider else None,
+        provider_name="groq" if default_provider else None,
+        model=default_provider[1] if default_provider else None,
         approaches=approaches,
+        providers=providers,
     )
 
 
-app = create_default_app()
+app = create_app()
