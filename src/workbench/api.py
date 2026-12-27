@@ -117,15 +117,6 @@ def create_app(
         # Resolve the requested provider.
         selected_provider = app.state.providers.get(request.provider)
 
-        # Backward compatibility for single-provider configurations.
-        if (
-            selected_provider is None
-            and len(app.state.providers) == 1
-        ):
-            selected_provider = next(
-                iter(app.state.providers.values())
-            )
-
         if selected_provider is None:
             raise HTTPException(
                 status_code=503,
@@ -159,6 +150,8 @@ def create_app(
                 tasks=request.tasks,
                 approaches=list(selected_approaches.values()),
                 provider=active_provider,
+                provider_name=request.provider,
+                model=active_model,
                 params=request.params,
                 repeats=request.repeats,
                 sweep_id=sweep.id,
