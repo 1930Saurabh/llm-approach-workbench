@@ -1,15 +1,28 @@
 
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
+from pypdf import PdfReader
 
 from workbench.approaches.base import BaseApproach
+from workbench.approaches.cot import ChainOfThoughtApproach
+from workbench.approaches.direct import DirectApproach
+from workbench.approaches.few_shot import FewShotApproach
+from workbench.approaches.plan_execute import PlanExecuteApproach
+from workbench.approaches.rag import RAGApproach
+from workbench.approaches.react import ReActApproach
 from workbench.metrics.evaluator import QualityEvaluator
+from workbench.metrics.pricing import PricingEngine
 from workbench.providers.base import LLMProvider, ModelParams
+from workbench.providers.groq import GroqProvider
 from workbench.runner import BenchmarkRunner
+from workbench.store.db import SQLiteStore
 from workbench.store.models import Sweep, Task
+
+MODEL_NAME = "openai/gpt-oss-20b"
 
 
 class SweepRequest(BaseModel):
@@ -20,6 +33,30 @@ class SweepRequest(BaseModel):
     max_budget_usd: float | None = Field(default=None, gt=0)
     confirm_over_budget: bool = False
     use_judge: bool = False
+
+
+def load_pdf_documents(docs_dir: Path) -> list[str]:
+    """Extract one text document per readable PDF."""
+    documents = []
+
+    if not docs_dir.exists():
+        return documents
+
+    for pdf_path in sorted(docs_dir.glob("*.pdf")):
+        try:
+            reader = PdfReader(pdf_path)
+            text = "\n".join(
+                page.extract_text() or "" for page in reader.pages
+            ).strip()
+        except Exception as exc:
+            raise ValueError(
+                f"Could not read PDF {pdf_path.name}: {exc}"
+            ) from exc
+
+        if text:
+            documents.append(f"Source: {pdf_path.name}\n{text}")
+
+    return documents
 
 
 def create_app(
@@ -50,6 +87,10 @@ def create_app(
         return {
             "status": "healthy",
             "service": "LLM Approach Workbench",
+            "benchmark_configured": (
+                app.state.runner is not None
+                and app.state.provider is not None
+            ),
         }
 
     @app.post("/sweeps")
@@ -62,7 +103,10 @@ def create_app(
         ):
             raise HTTPException(
                 status_code=503,
-                detail="Benchmark runtime is not configured.",
+                detail=(
+                    "Benchmark runtime unavailable. "
+                    "Configure GROQ_API_KEY."
+                ),
             )
 
         selected_approaches = []
@@ -71,10 +115,15 @@ def create_app(
             approach = app.state.approaches.get(name)
 
             if approach is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Unknown approach: {name}",
-                )
+                if name == "rag":
+                    detail = (
+                        "RAG is unavailable. Add readable PDF files "
+                        "to the project docs/ folder."
+                    )
+                else:
+                    detail = f"Unknown approach: {name}"
+
+                raise HTTPException(status_code=400, detail=detail)
 
             selected_approaches.append(approach)
 
@@ -115,26 +164,16 @@ def create_app(
                 confirm_over_budget=request.confirm_over_budget,
                 evaluator=QualityEvaluator(),
                 judge_provider=(
-                    app.state.judge_provider
-                    if request.use_judge
-                    else None
+                    app.state.judge_provider if request.use_judge else None
                 ),
                 judge_model=(
-                    app.state.judge_model
-                    if request.use_judge
-                    else None
+                    app.state.judge_model if request.use_judge else None
                 ),
             )
         except ValueError as exc:
-            raise HTTPException(
-                status_code=400,
-                detail=str(exc),
-            ) from exc
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         except KeyError as exc:
-            raise HTTPException(
-                status_code=404,
-                detail=str(exc),
-            ) from exc
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
         updated_sweep = app.state.runner.store.get_sweep(sweep.id)
 
@@ -154,10 +193,7 @@ def create_app(
         sweep = app.state.runner.store.get_sweep(sweep_id)
 
         if sweep is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Sweep not found.",
-            )
+            raise HTTPException(status_code=404, detail="Sweep not found.")
 
         return {
             "sweep": jsonable_encoder(sweep),
@@ -177,10 +213,7 @@ def create_app(
         sweep = app.state.runner.store.get_sweep(sweep_id)
 
         if sweep is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Sweep not found.",
-            )
+            raise HTTPException(status_code=404, detail="Sweep not found.")
 
         return jsonable_encoder(
             app.state.runner.store.list_runs(sweep_id)
@@ -189,6 +222,39 @@ def create_app(
     return app
 
 
-# Default app supports health checks.
-# Configure dependencies through create_app() for benchmark execution.
-app = create_app()
+def create_default_app(project_root: Path | None = None) -> FastAPI:
+    """Build the local application runtime from project configuration."""
+    root = project_root or Path(__file__).resolve().parents[2]
+
+    store = SQLiteStore(root / "data" / "workbench.db")
+    pricing = PricingEngine(root / "config" / "models.yaml")
+    runner = BenchmarkRunner(store=store, pricing=pricing)
+
+    documents = load_pdf_documents(root / "docs")
+
+    approaches: dict[str, BaseApproach] = {
+        "direct": DirectApproach(),
+        "cot": ChainOfThoughtApproach(),
+        "react": ReActApproach(),
+        "few_shot": FewShotApproach(),
+        "plan_execute": PlanExecuteApproach(),
+    }
+
+    if documents:
+        approaches["rag"] = RAGApproach(documents=documents)
+
+    try:
+        provider = GroqProvider(model=MODEL_NAME)
+    except ValueError:
+        provider = None
+
+    return create_app(
+        runner=runner,
+        provider=provider,
+        provider_name="groq" if provider else None,
+        model=MODEL_NAME if provider else None,
+        approaches=approaches,
+    )
+
+
+app = create_default_app()
