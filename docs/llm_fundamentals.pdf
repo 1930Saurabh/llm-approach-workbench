@@ -1,0 +1,124 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 2229 >>
+stream
+BT
+/F1 10 Tf
+50 790 Td
+14 TL
+/F1 15 Tf
+(LARGE LANGUAGE MODEL FUNDAMENTALS) Tj
+T*
+/F1 10 Tf
+() Tj
+T*
+(1. What is an LLM?) Tj
+T*
+(A large language model predicts and generates token sequences from context.) Tj
+T*
+(It is typically based on a transformer architecture trained on large text corpora.) Tj
+T*
+() Tj
+T*
+(2. Tokens and context windows) Tj
+T*
+(Text is split into tokens, which may be words, word pieces, or punctuation.) Tj
+T*
+(Input and generated tokens consume context and may affect latency and cost.) Tj
+T*
+(A context window limits how much information a request can contain.) Tj
+T*
+() Tj
+T*
+(3. Message roles) Tj
+T*
+(System messages define high-level behavior and constraints.) Tj
+T*
+(User messages contain requests and data.) Tj
+T*
+(Assistant messages contain model responses.) Tj
+T*
+(Tool messages provide results from external functions or systems.) Tj
+T*
+() Tj
+T*
+(4. Generation parameters) Tj
+T*
+(Temperature influences output variability; lower values are usually more consistent.) Tj
+T*
+(Maximum output tokens limits response length.) Tj
+T*
+(Keep parameters fixed when comparing approaches to preserve experimental fairness.) Tj
+T*
+() Tj
+T*
+(5. Prompt design) Tj
+T*
+(State the task, provide relevant context, define constraints, and specify output format.) Tj
+T*
+(Use examples when the desired pattern is difficult to describe.) Tj
+T*
+(Do not treat prompt instructions as a security boundary.) Tj
+T*
+() Tj
+T*
+(6. Structured output) Tj
+T*
+(Request a defined schema when downstream code needs predictable fields.) Tj
+T*
+(Parse and validate the response; handle malformed or incomplete output.) Tj
+T*
+() Tj
+T*
+(7. Reliability and safety) Tj
+T*
+(Models can hallucinate, follow malicious instructions in retrieved text, or omit) Tj
+T*
+(details.) Tj
+T*
+(Use source grounding, input validation, permission checks, and human review where) Tj
+T*
+(needed.) Tj
+T*
+() Tj
+T*
+(8. Usage and cost) Tj
+T*
+(Record provider-reported input and output tokens when available.) Tj
+T*
+(Calculate cost only from verified model pricing and actual usage.) Tj
+T*
+(Track latency, failures, retries, and quality alongside token usage.) Tj
+T*
+() Tj
+T*
+(Key principle: an LLM is one component in a system, not a complete application.) Tj
+T*
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000185 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+2592
+%%EOF

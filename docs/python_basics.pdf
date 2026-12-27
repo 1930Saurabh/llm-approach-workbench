@@ -1,0 +1,110 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 1913 >>
+stream
+BT
+/F1 10 Tf
+50 790 Td
+14 TL
+/F1 15 Tf
+(PYTHON FUNDAMENTALS FOR LLM APPLICATIONS) Tj
+T*
+/F1 10 Tf
+() Tj
+T*
+(1. Core data types) Tj
+T*
+(Python's main built-in types include str, int, float, bool, list, tuple, set, and dict.) Tj
+T*
+(Use dictionaries for JSON-like records and lists for ordered collections.) Tj
+T*
+() Tj
+T*
+(2. Functions and modules) Tj
+T*
+(Functions package reusable behavior. Keep inputs explicit and return values predictable.) Tj
+T*
+(Modules organize related code; packages group modules under a shared namespace.) Tj
+T*
+(Use type hints to communicate expected inputs and outputs.) Tj
+T*
+() Tj
+T*
+(3. Exceptions) Tj
+T*
+(Raise specific exceptions for invalid input or unavailable resources.) Tj
+T*
+(Catch exceptions at boundaries where you can add context or return a useful error.) Tj
+T*
+(Avoid broad silent exception handling.) Tj
+T*
+() Tj
+T*
+(4. Files and environment) Tj
+T*
+(Use pathlib for filesystem paths and context managers for files.) Tj
+T*
+(Read secrets from environment variables; never commit API keys.) Tj
+T*
+(Use .env locally and keep it excluded from version control.) Tj
+T*
+() Tj
+T*
+(5. Data validation) Tj
+T*
+(Validate external input before using it. Pydantic models can parse and validate data.) Tj
+T*
+(Treat model output as untrusted input: parse it, validate its shape, and handle) Tj
+T*
+(failures.) Tj
+T*
+() Tj
+T*
+(6. Testing) Tj
+T*
+(Unit tests should isolate one behavior and use deterministic inputs.) Tj
+T*
+(Mock external APIs so tests do not require network access or spend API credits.) Tj
+T*
+(Test both successful results and invalid or missing inputs.) Tj
+T*
+() Tj
+T*
+(7. Practical LLM workflow) Tj
+T*
+(Load configuration, validate a request, build messages, call a provider,) Tj
+T*
+(validate the response, collect usage, and persist a structured result.) Tj
+T*
+() Tj
+T*
+(Key principle: keep provider calls, business logic, validation, and storage separate.) Tj
+T*
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000185 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+2276
+%%EOF

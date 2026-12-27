@@ -1,0 +1,112 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 2025 >>
+stream
+BT
+/F1 10 Tf
+50 790 Td
+14 TL
+/F1 15 Tf
+(MACHINE LEARNING FUNDAMENTALS) Tj
+T*
+/F1 10 Tf
+() Tj
+T*
+(1. What machine learning does) Tj
+T*
+(Machine learning uses data to learn patterns that support predictions or decisions.) Tj
+T*
+(A model maps input features to an output, based on patterns learned during training.) Tj
+T*
+() Tj
+T*
+(2. Main learning settings) Tj
+T*
+(Supervised learning uses labelled examples, such as features paired with target values.) Tj
+T*
+(Unsupervised learning finds structure in unlabelled data, such as clusters.) Tj
+T*
+(Reinforcement learning learns actions through rewards and interaction with an) Tj
+T*
+(environment.) Tj
+T*
+() Tj
+T*
+(3. Training, validation, and test data) Tj
+T*
+(Training data fits model parameters.) Tj
+T*
+(Validation data helps select models and tune hyperparameters.) Tj
+T*
+(Test data estimates final performance on held-out examples.) Tj
+T*
+(Keep test data separate until evaluation to reduce data leakage.) Tj
+T*
+() Tj
+T*
+(4. Overfitting and underfitting) Tj
+T*
+(Overfitting occurs when a model memorizes training patterns and generalizes poorly.) Tj
+T*
+(Underfitting occurs when a model is too limited to capture useful patterns.) Tj
+T*
+(More data, regularization, simpler models, or better features may help.) Tj
+T*
+() Tj
+T*
+(5. Common metrics) Tj
+T*
+(Classification: accuracy, precision, recall, F1, and ROC-AUC.) Tj
+T*
+(Regression: MAE, MSE, RMSE, and R-squared.) Tj
+T*
+(Choose metrics based on the error costs and task objective.) Tj
+T*
+() Tj
+T*
+(6. Data quality) Tj
+T*
+(Check missing values, duplicates, inconsistent labels, outliers, and class imbalance.) Tj
+T*
+(Preprocessing must be fitted on training data and applied consistently.) Tj
+T*
+() Tj
+T*
+(7. Connection to LLM evaluation) Tj
+T*
+(LLM systems also need held-out tasks, clear metrics, and representative examples.) Tj
+T*
+(Measure correctness and task success, not just fluent-sounding responses.) Tj
+T*
+() Tj
+T*
+(Key principle: evaluation quality depends on data quality and a well-defined objective.) Tj
+T*
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000185 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+2388
+%%EOF

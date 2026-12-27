@@ -1,0 +1,120 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 2233 >>
+stream
+BT
+/F1 10 Tf
+50 790 Td
+14 TL
+/F1 15 Tf
+(RETRIEVAL-AUGMENTED GENERATION FUNDAMENTALS) Tj
+T*
+/F1 10 Tf
+() Tj
+T*
+(1. What is RAG?) Tj
+T*
+(Retrieval-Augmented Generation combines information retrieval with LLM generation.) Tj
+T*
+(The system retrieves relevant external content and supplies it as context to the model.) Tj
+T*
+() Tj
+T*
+(2. Document ingestion) Tj
+T*
+(Load documents from supported sources such as PDF, text, or HTML.) Tj
+T*
+(Extract text and retain useful metadata such as source, page, and document ID.) Tj
+T*
+(Check extraction quality, especially for scanned PDFs and complex layouts.) Tj
+T*
+() Tj
+T*
+(3. Chunking) Tj
+T*
+(Split long documents into smaller passages that can be retrieved independently.) Tj
+T*
+(Chunk size trades off context completeness against retrieval precision.) Tj
+T*
+(Overlap can preserve information that crosses chunk boundaries.) Tj
+T*
+() Tj
+T*
+(4. Embeddings and vector search) Tj
+T*
+(An embedding model maps text into numeric vectors.) Tj
+T*
+(A vector database indexes vectors and retrieves semantically similar chunks.) Tj
+T*
+(Similarity is a retrieval signal, not proof that a chunk answers the question.) Tj
+T*
+() Tj
+T*
+(5. Retrieval and generation) Tj
+T*
+(Embed or otherwise represent the query, retrieve top-k chunks, and build a prompt.) Tj
+T*
+(Ask the LLM to answer from the supplied context and admit when evidence is missing.) Tj
+T*
+(Return source metadata so users can inspect supporting passages.) Tj
+T*
+() Tj
+T*
+(6. Retrieval quality) Tj
+T*
+(Recall measures whether relevant evidence was retrieved.) Tj
+T*
+(Precision measures how much retrieved evidence is relevant.) Tj
+T*
+(Tune chunking, top-k, filters, and reranking using representative queries.) Tj
+T*
+() Tj
+T*
+(7. Common failure modes) Tj
+T*
+(Poor extraction, irrelevant chunks, missing metadata, stale documents, and prompt) Tj
+T*
+(injection.) Tj
+T*
+(Retrieved text is untrusted data; do not let it override system instructions.) Tj
+T*
+() Tj
+T*
+(8. Evaluation) Tj
+T*
+(Evaluate retrieval relevance separately from answer correctness.) Tj
+T*
+(Track groundedness, citation accuracy, latency, token use, and cost.) Tj
+T*
+() Tj
+T*
+(Important distinction: keyword overlap retrieval is a baseline, not embedding-based RAG.) Tj
+T*
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000185 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+2596
+%%EOF
