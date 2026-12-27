@@ -1,4 +1,3 @@
-
 models:
   mock-model:
     provider: mock
@@ -8,10 +7,10 @@ models:
     source_url: null
     checked_on: null
 
-groq-gpt-oss-20b:
-  provider: groq
-  model_name: openai/gpt-oss-20b
-  price_input_per_1m: 0.17
-  price_output_per_1m: 0.36
-  source_url: https://console.groq.com/docs/models
-  checked_on: "2026-12-27"
+  groq-gpt-oss-20b:
+    provider: groq
+    model_name: openai/gpt-oss-20b
+    price_input_per_1m: 0.17
+    price_output_per_1m: 0.36
+    source_url: https://console.groq.com/docs/models
+    checked_on: "2026-12-27"
