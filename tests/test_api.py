@@ -28,8 +28,10 @@ class FakeStore:
 class FakeRunner:
     def __init__(self):
         self.store = FakeStore()
+        self.received_kwargs = None
 
     def run_sweep(self, **kwargs):
+        self.received_kwargs = kwargs
         return SweepSummary(
             runs=[],
             approach_summaries={},
@@ -43,9 +45,9 @@ def create_test_client():
 
     app = create_app(
         runner=runner,
-        provider=object(),
-        provider_name="mock",
-        model="mock-model",
+        providers={
+            "groq": (object(), "mock-model"),
+        },
         approaches={
             "direct": DirectApproach(),
         },
@@ -92,6 +94,29 @@ def test_create_sweep():
     assert "sweep" in data
     assert "summary" in data
     assert data["sweep"]["id"] in runner.store.sweeps
+    assert runner.received_kwargs["provider_name"] == "groq"
+    assert runner.received_kwargs["model"] == "mock-model"
+
+
+def test_create_sweep_rejects_unconfigured_provider():
+    client, _ = create_test_client()
+
+    payload = {
+        "tasks": [
+            {
+                "id": "task-1",
+                "category": "factual",
+                "question": "What is Python?",
+                "reference_answer": "A programming language",
+            }
+        ],
+        "approaches": ["direct"],
+        "provider": "openai",
+    }
+
+    response = client.post("/sweeps", json=payload)
+
+    assert response.status_code == 503
 
 
 def test_create_sweep_rejects_unknown_approach():
