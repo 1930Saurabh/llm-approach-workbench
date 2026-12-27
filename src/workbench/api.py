@@ -281,7 +281,7 @@ def create_default_app(
 
     runner = BenchmarkRunner(
         store=store,
-        pricing_engine=pricing_engine,
+        pricing =pricing_engine,
     )
 
     documents = load_pdf_documents(docs_dir)
@@ -326,4 +326,4 @@ def create_default_app(
     )
 
 
-app = create_app()
+app = create_default_app(Path.cwd())

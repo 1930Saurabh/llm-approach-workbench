@@ -9,8 +9,10 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.169.0",
+    "fastmcp>=4.2.11",
     "groq>=1.7.0",
     "openai>=3.76.1",
+    "pandas>=3.1.2",
     "pydantic>=2.14.4",
     "pypdf>=7.4.2",
     "python-dotenv>=1.2.5",
@@ -20,6 +22,7 @@ dependencies = [
 ]
 
 [project.scripts]
+llm-workbench-mcp = "workbench.mcp_server:main"
 llm-approach-workbench = "llm_approach_workbench:main"
 
 [build-system]
