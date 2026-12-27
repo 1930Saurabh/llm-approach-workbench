@@ -121,7 +121,6 @@ def test_create_sweep_rejects_unconfigured_provider():
     assert response.status_code == 503
 
 
-
 def test_create_sweep_rejects_judge_when_not_configured():
     client, _ = create_test_client()
 
