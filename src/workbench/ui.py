@@ -570,10 +570,15 @@ with experiment_tab:
                 step=64,
             )
 
-            use_judge = st.checkbox(
-                "Enable LLM-as-a-judge evaluation",
+            st.checkbox(
+                "LLM-as-a-judge evaluation",
                 value=False,
+                disabled=True,
+                help=(
+                    "A separate judge provider is not configured yet."
+                ),
             )
+            use_judge = False
 
         st.divider()
 
