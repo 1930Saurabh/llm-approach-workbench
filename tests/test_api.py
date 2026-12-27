@@ -40,7 +40,7 @@ class FakeRunner:
         )
 
 
-def create_test_client():
+def create_test_client(judge_provider=None, judge_model=None):
     runner = FakeRunner()
 
     app = create_app(
@@ -51,6 +51,8 @@ def create_test_client():
         approaches={
             "direct": DirectApproach(),
         },
+        judge_provider=judge_provider,
+        judge_model=judge_model,
     )
 
     return TestClient(app), runner
@@ -117,6 +119,56 @@ def test_create_sweep_rejects_unconfigured_provider():
     response = client.post("/sweeps", json=payload)
 
     assert response.status_code == 503
+
+
+
+def test_create_sweep_rejects_judge_when_not_configured():
+    client, _ = create_test_client()
+
+    payload = {
+        "tasks": [
+            {
+                "id": "task-judge-missing",
+                "category": "factual",
+                "question": "What is Python?",
+                "reference_answer": "A programming language",
+            }
+        ],
+        "approaches": ["direct"],
+        "use_judge": True,
+    }
+
+    response = client.post("/sweeps", json=payload)
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Judge provider is not configured."
+
+
+def test_create_sweep_forwards_judge_configuration():
+    judge_provider = object()
+    client, runner = create_test_client(
+        judge_provider=judge_provider,
+        judge_model="openai/gpt-oss-120b",
+    )
+
+    payload = {
+        "tasks": [
+            {
+                "id": "task-judge-enabled",
+                "category": "factual",
+                "question": "What is Python?",
+                "reference_answer": "A programming language",
+            }
+        ],
+        "approaches": ["direct"],
+        "use_judge": True,
+    }
+
+    response = client.post("/sweeps", json=payload)
+
+    assert response.status_code == 200
+    assert runner.received_kwargs["judge_provider"] is judge_provider
+    assert runner.received_kwargs["judge_model"] == "openai/gpt-oss-120b"
 
 
 def test_create_sweep_rejects_unknown_approach():
