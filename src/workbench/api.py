@@ -21,6 +21,7 @@ from workbench.store.db import SQLiteStore
 from workbench.store.models import Sweep, Task
 
 MODEL_NAME = "openai/gpt-oss-20b"
+JUDGE_MODEL_NAME = "openai/gpt-oss-120b"
 OPENAI_MODEL_NAME = "gpt-4.1-mini"
 
 
@@ -84,6 +85,8 @@ def create_app(
                 and bool(app.state.providers)
             ),
             "available_providers": list(app.state.providers.keys()),
+            "judge_configured": app.state.judge_provider is not None,
+            "judge_model": app.state.judge_model,
         }
 
     @app.post("/sweeps")
@@ -140,6 +143,9 @@ def create_app(
                 "temperature": request.params.temperature,
                 "max_output_tokens": request.params.max_output_tokens,
                 "use_judge": request.use_judge,
+                "judge_model": (
+                    app.state.judge_model if request.use_judge else None
+                ),
             }
         )
 
@@ -309,6 +315,13 @@ def create_default_app(
 
     default_provider = providers.get("groq")
 
+    judge_provider = None
+
+    try:
+        judge_provider = GroqProvider(model=JUDGE_MODEL_NAME)
+    except ValueError:
+        pass
+
     return create_app(
         runner=runner,
         provider=default_provider[0] if default_provider else None,
@@ -316,6 +329,8 @@ def create_default_app(
         model=default_provider[1] if default_provider else None,
         approaches=approaches,
         providers=providers,
+        judge_provider=judge_provider,
+        judge_model=JUDGE_MODEL_NAME if judge_provider else None,
     )
 
 
