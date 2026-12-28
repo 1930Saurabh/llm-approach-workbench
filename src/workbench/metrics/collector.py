@@ -1,6 +1,6 @@
-
 from dataclasses import dataclass, field
 from time import perf_counter
+from typing import Any
 
 from workbench.providers.base import (
     LLMProvider,
@@ -32,30 +32,46 @@ class MetricsCollector(LLMProvider):
 
     def complete(
         self,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         params: ModelParams,
     ) -> LLMResponse:
+        return self._complete(messages, params)
 
+    def complete_with_tools(
+        self,
+        messages: list[dict[str, Any]],
+        params: ModelParams,
+        tools: list[dict[str, Any]],
+    ) -> LLMResponse:
+        """Forward native tool definitions when the provider supports them."""
+        return self._complete(messages, params, tools)
+
+    def _complete(
+        self,
+        messages: list[dict[str, Any]],
+        params: ModelParams,
+        tools: list[dict[str, Any]] | None = None,
+    ) -> LLMResponse:
         start_time = perf_counter()
         self.metrics.llm_calls += 1
 
         try:
-            response = self.provider.complete(messages, params)
-
+            tool_method = getattr(self.provider, "complete_with_tools", None)
+            if tools and callable(tool_method):
+                response = tool_method(messages, params, tools)
+            else:
+                response = self.provider.complete(messages, params)
         except Exception:
             self.metrics.failures += 1
             raise
-
         finally:
-            elapsed_ms = (perf_counter() - start_time) * 1000
-            self.metrics.latency_ms += elapsed_ms
+            self.metrics.latency_ms += (perf_counter() - start_time) * 1000
 
         self.metrics.input_tokens += response.input_tokens
         self.metrics.output_tokens += response.output_tokens
         self.metrics.total_tokens = (
             self.metrics.input_tokens + self.metrics.output_tokens
         )
-
         return response
 
     def record_tool_call(self) -> None:
