@@ -1,10 +1,31 @@
-
 import ast
+import json
 import operator
+from typing import Any
 
 from workbench.approaches.base import BaseApproach
 from workbench.providers.base import LLMProvider, LLMResponse, ModelParams
 from workbench.store.models import Task
+
+
+CALCULATOR_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "calculator",
+        "description": "Evaluate a basic arithmetic expression.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "input": {
+                    "type": "string",
+                    "description": "Arithmetic expression, e.g. 25 * 48",
+                }
+            },
+            "required": ["input"],
+            "additionalProperties": False,
+        },
+    },
+}
 
 
 class ReActApproach(BaseApproach):
@@ -15,29 +36,20 @@ class ReActApproach(BaseApproach):
     def __init__(self, max_tool_calls: int = 3):
         if max_tool_calls < 0:
             raise ValueError("max_tool_calls cannot be negative")
-
         self.max_tool_calls = max_tool_calls
 
-    def build_messages(self, task: Task) -> list[dict[str, str]]:
+    def build_messages(self, task: Task) -> list[dict[str, Any]]:
         return [
             {
                 "role": "system",
                 "content": (
-                    "You solve tasks using a Reason and Act process. "
-                    "You have access to one tool: calculator.\n\n"
-                    "To use it, respond in exactly this format:\n"
-                    "ACTION: calculator\n"
-                    "ACTION_INPUT: 25 * 48\n\n"
-                    "After receiving an observation, continue solving. "
-                    "When finished, respond in this format:\n"
-                    "FINAL: your answer\n\n"
-                    "Only request tools when needed. Do not invent tool results."
+                    "Solve the task using a Reason and Act process. "
+                    "Use the calculator tool when arithmetic is needed. "
+                    "Do not invent calculation results. "
+                    "Give a concise final answer when finished."
                 ),
             },
-            {
-                "role": "user",
-                "content": task.question,
-            },
+            {"role": "user", "content": task.question},
         ]
 
     def _calculate(self, expression: str) -> str:
@@ -75,9 +87,7 @@ class ReActApproach(BaseApproach):
             raise ValueError("Invalid calculator expression")
 
         try:
-            tree = ast.parse(expression, mode="eval")
-            result = evaluate(tree)
-            return str(result)
+            return str(evaluate(ast.parse(expression, mode="eval")))
         except (SyntaxError, ZeroDivisionError, OverflowError) as exc:
             raise ValueError("Invalid calculator expression") from exc
 
@@ -98,9 +108,68 @@ class ReActApproach(BaseApproach):
     ) -> LLMResponse:
         messages = self.build_messages(task)
         tool_calls = 0
+        complete_with_tools = getattr(provider, "complete_with_tools", None)
 
         while True:
-            response = provider.complete(messages, params)
+            if callable(complete_with_tools):
+                response = complete_with_tools(messages, params, [CALCULATOR_TOOL])
+            else:
+                response = provider.complete(messages, params)
+
+            native_calls = response.raw_usage.get("tool_calls", [])
+
+            if native_calls:
+                if tool_calls + len(native_calls) > self.max_tool_calls:
+                    return response.model_copy(
+                        update={"text": "Stopped: maximum tool-call limit reached."}
+                    )
+
+                assistant_tool_calls = []
+                tool_messages = []
+
+                for call in native_calls:
+                    try:
+                        arguments = call["arguments"]
+                        if isinstance(arguments, str):
+                            arguments = json.loads(arguments)
+                        if not isinstance(arguments, dict):
+                            raise ValueError("Tool arguments must be an object")
+                        tool_input = arguments.get("input", "")
+                    except (KeyError, TypeError, json.JSONDecodeError, ValueError):
+                        tool_input = ""
+
+                    observation = self._execute_tool(call.get("name", ""), tool_input)
+                    assistant_tool_calls.append({
+                        "id": call["id"],
+                        "type": "function",
+                        "function": {
+                            "name": call["name"],
+                            "arguments": (
+                                call["arguments"]
+                                if isinstance(call["arguments"], str)
+                                else json.dumps(call["arguments"])
+                            ),
+                        },
+                    })
+                    tool_messages.append({
+                        "role": "tool",
+                        "tool_call_id": call["id"],
+                        "content": observation,
+                    })
+                    tool_calls += 1
+
+                    record_tool_call = getattr(provider, "record_tool_call", None)
+                    if callable(record_tool_call):
+                        record_tool_call()
+
+                messages.append({
+                    "role": "assistant",
+                    "content": response.text or None,
+                    "tool_calls": assistant_tool_calls,
+                })
+                messages.extend(tool_messages)
+                continue
+
             response_text = response.text.strip()
 
             if response_text.startswith("FINAL:"):
@@ -110,13 +179,19 @@ class ReActApproach(BaseApproach):
 
             lines = response_text.splitlines()
             action = next(
-                (line.split(":", 1)[1].strip()
-                 for line in lines if line.startswith("ACTION:")),
+                (
+                    line.split(":", 1)[1].strip()
+                    for line in lines
+                    if line.startswith("ACTION:")
+                ),
                 None,
             )
             action_input = next(
-                (line.split(":", 1)[1].strip()
-                 for line in lines if line.startswith("ACTION_INPUT:")),
+                (
+                    line.split(":", 1)[1].strip()
+                    for line in lines
+                    if line.startswith("ACTION_INPUT:")
+                ),
                 None,
             )
 
@@ -138,12 +213,7 @@ class ReActApproach(BaseApproach):
             if callable(record_tool_call):
                 record_tool_call()
 
-            messages.extend(
-                [
-                    {"role": "assistant", "content": response_text},
-                    {
-                        "role": "user",
-                        "content": f"Observation: {observation}",
-                    },
-                ]
-            )
+            messages.extend([
+                {"role": "assistant", "content": response_text},
+                {"role": "user", "content": f"Observation: {observation}"},
+            ])
