@@ -1,78 +1,143 @@
 # LLM Approach Workbench
 
-A lightweight experimentation platform for comparing six LLM approaches on the same tasks. It records token usage, latency, estimated cost, tool usage, exact-match results and optional LLM-as-a-Judge scores.
+<div align="center">
 
-## Approaches
+### Compare LLM approaches. Measure what matters. Make evidence-based decisions.
 
-- Direct prompting
-- Chain-of-Thought prompting (systematic problem-solving instruction; private reasoning is not exposed)
-- ReAct with a controlled arithmetic calculator
-- Few-shot prompting
-- Plan-and-Execute
-- Retrieval-Augmented Generation (RAG)
+A lightweight, reproducible workbench for running the same tasks through six LLM approaches and comparing **quality, token usage, latency, tool activity, and cost**.
 
-## Architecture
+[![CI](https://github.com/1930Saurabh/llm-approach-workbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/1930Saurabh/llm-approach-workbench/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-88%20passing-success)
 
-```text
-Streamlit UI --HTTP--> FastAPI --> BenchmarkRunner
-                                  |-- Approaches
-                                  |-- Groq / OpenAI provider adapters
-                                  |-- Metrics, pricing and optional judge
-                                  `-- SQLite persistence
-MCP client --stdio--> MCP server --> benchmark runtime
+</div>
+
+---
+
+## Why this project?
+
+A prompt that works well on one task may be slow, expensive, or unreliable on another. The workbench provides a consistent way to compare approaches under the same model and generation settings—then inspect the measured results instead of relying on assumptions.
+
+> **Core experiment:** keep the task set, model, temperature, and output-token limit consistent; change the LLM approach and compare the outcomes.
+
+## At a glance
+
+| | |
+|---|---|
+| **Approaches** | 6: Direct, CoT, ReAct, Few-Shot, Plan-and-Execute, RAG |
+| **Providers** | Groq and OpenAI adapters |
+| **Evaluation** | Exact match and optional LLM-as-a-Judge |
+| **Measurements** | Tokens, latency, estimated cost, LLM calls, tool calls, retries |
+| **Dataset** | 30 curated tasks across 3 categories |
+| **Interface** | Streamlit UI + FastAPI |
+| **Persistence** | SQLite |
+| **Automation interface** | MCP tools over stdio |
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[Benchmark tasks] --> B[Streamlit UI / REST API / MCP]
+    B --> C[Benchmark Runner]
+    C --> D[Approach]
+    D --> E[Groq or OpenAI Provider]
+    E --> F[LLM Response]
+    F --> G[Metrics and Quality Evaluation]
+    G --> H[(SQLite Results)]
+    H --> I[Comparison Report in UI / API]
+    J[Model Pricing Config] --> G
+    K[Optional LLM Judge] --> G
 ```
 
-**Stack:** Python 3.12+, uv, FastAPI, Streamlit, Pydantic, SQLite, Groq SDK, OpenAI SDK, FastMCP, pytest and Ruff.
+### The six approaches
 
-## Quick start (Windows PowerShell)
+| Approach | What it does |
+|---|---|
+| **Direct Prompting** | Sends the task directly to the model with a focused instruction. |
+| **Chain-of-Thought (CoT)** | Uses a systematic problem-solving instruction and requests a concise answer; private reasoning is not exposed. |
+| **ReAct** | Alternates model responses with controlled calculator-tool execution. |
+| **Few-Shot Prompting** | Adds examples to the prompt before the task. |
+| **Plan-and-Execute** | Separates planning and execution into model calls. |
+| **RAG** | Retrieves relevant document text and supplies it as context to the model. |
 
-1. Install Python 3.12+ and [uv](https://docs.astral.sh/uv/).
-2. Clone the repository and enter its directory.
-3. Install dependencies:
+### What gets measured?
 
-   ```powershell
-   uv sync --dev
-   ```
+- **Usage:** input and output tokens.
+- **Performance:** elapsed latency and time to first token where available.
+- **Execution:** LLM calls, tool calls, retries, and failures.
+- **Cost:** calculated from configured model prices and reported token usage.
+- **Quality:** exact-match comparison and optional judge score with notes.
+- **Judge overhead:** judge tokens, latency, and cost are tracked separately from generation.
 
-4. Create a local environment file and add your Groq key:
+## Quick start
 
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+### 1. Requirements
 
-   Set `GROQ_API_KEY` in `.env`. Set `OPENAI_API_KEY` only if you want to use the OpenAI provider. Never commit `.env` or API keys.
+- Python **3.12 or newer**
+- [uv](https://docs.astral.sh/uv/)
+- A [Groq API key](https://console.groq.com/keys) for live benchmark runs
 
-5. Start the backend in terminal 1:
-
-   ```powershell
-   uv run python -m uvicorn workbench.api:app --host 127.0.0.1 --port 8001
-   ```
-
-6. Start the UI in terminal 2:
-
-   ```powershell
-   uv run streamlit run src/workbench/ui.py
-   ```
-
-   Open the URL printed by Streamlit (normally http://localhost:8501). The UI defaults to API URL `http://127.0.0.1:8001`.
-
-7. API health: http://127.0.0.1:8001/health  
-   Interactive API docs: http://127.0.0.1:8001/docs
-
-## Tests and lint
-
-Tests use deterministic mocks and should run without API keys or network access:
+### 2. Clone and install
 
 ```powershell
-uv run ruff check .
-uv run pytest -q
+git clone https://github.com/1930Saurabh/llm-approach-workbench.git
+cd llm-approach-workbench
+uv sync --dev
 ```
 
-## Benchmark dataset and API
+### 3. Configure credentials
 
-The curated dataset is `data/benchmark/tasks.json`: 30 tasks split across factual QA, reasoning and tool-needed categories. Start with a small pilot to validate provider access and configuration.
+```powershell
+Copy-Item .env.example .env
+```
 
-Example PowerShell request:
+Add your key to `.env`:
+
+```dotenv
+GROQ_API_KEY=your_groq_api_key
+OPENAI_API_KEY=
+```
+
+Groq is the default runtime provider. Set `OPENAI_API_KEY` only when you intend to use the OpenAI provider. **Never commit `.env` or API keys.**
+
+### 4. Start the backend
+
+In terminal 1:
+
+```powershell
+uv run python -m uvicorn workbench.api:app --host 127.0.0.1 --port 8001
+```
+
+Check that it is responding:
+
+- Health: [http://127.0.0.1:8001/health](http://127.0.0.1:8001/health)
+- Interactive API docs: [http://127.0.0.1:8001/docs](http://127.0.0.1:8001/docs)
+
+### 5. Start the UI
+
+In terminal 2:
+
+```powershell
+uv run streamlit run src/workbench/ui.py
+```
+
+Open [http://localhost:8501](http://localhost:8501). The UI defaults to the backend at `http://127.0.0.1:8001`; the API URL can also be configured in the sidebar.
+
+## Run a benchmark
+
+The included dataset is `data/benchmark/tasks.json` and contains **30 tasks**:
+
+| Category | Tasks | Focus |
+|---|---:|---|
+| Factual QA | 10 | Short factual questions |
+| Reasoning | 10 | Multi-step reasoning and calculations |
+| Tool-needed | 10 | Tasks designed to exercise tool use |
+
+Start with a small pilot to confirm provider access, model configuration, and rate limits before running a larger sweep.
+
+Example request using PowerShell:
 
 ```powershell
 $tasks = Get-Content .\data\benchmark\tasks.json -Raw | ConvertFrom-Json
@@ -88,42 +153,56 @@ $body = $payload | ConvertTo-Json -Depth 10
 Invoke-RestMethod -Uri "http://127.0.0.1:8001/sweeps" -Method Post -ContentType "application/json" -Body $body
 ```
 
-Groq request-per-minute limits apply. ReAct and Plan-and-Execute can make multiple model requests per task. The runner's cost estimate is approximate; actual usage is authoritative and a single run may exceed the budget before the next spend check.
+The API returns the sweep summary and individual run measurements. Results are also persisted in SQLite and can be retrieved using the sweep endpoints below.
 
-## Pricing and result integrity
+### Fair-comparison checklist
 
-Model prices live in `config/models.yaml`. Unknown prices must remain `null`; costs are not fabricated. Generation and judge usage are tracked separately. If a model's price is unknown, its cost cannot be calculated.
+For a meaningful comparison:
 
-Do not draw comparative conclusions from partial sweeps, one-repeat pilots or incomplete data. Report the task count, repetitions, model, settings, failed runs and limitations alongside any findings.
+1. Use the same task set for every approach.
+2. Keep provider, model, temperature, and output-token limit fixed.
+3. Use multiple repetitions; a single run is not a reliable estimate.
+4. Record failures and incomplete runs rather than silently excluding them.
+5. Include the dataset, run count, model, settings, and limitations when reporting findings.
 
-## Implementation notes and limitations
+## API reference
 
-- RAG currently uses **keyword-overlap retrieval** over text extracted from PDFs in `docs/`; it is not embedding/vector search.
-- ReAct's calculator is constrained to basic arithmetic and is not general-purpose code execution.
-- The optional judge uses a separate configured model; judge cost remains unknown until verified pricing is added.
-- OpenAI support is available when `OPENAI_API_KEY` is configured; live availability depends on credentials and account limits.
-- The benchmark API runs sweeps synchronously. Provider failures and rate limits can interrupt a sweep, while completed run records remain in SQLite.
-- A pilot demonstrates workflow functionality, not a universal best approach. Results depend on task mix, model, prompt and evaluation design.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/health` | Runtime and provider status |
+| `POST` | `/sweeps` | Execute a benchmark sweep |
+| `GET` | `/sweeps/{sweep_id}` | Retrieve a sweep and its runs |
+| `GET` | `/sweeps/{sweep_id}/runs` | Retrieve individual run records |
 
-## Docker
+## Run with Docker Compose
 
-Create `.env` from `.env.example`, add `GROQ_API_KEY`, then run:
+Create `.env` from `.env.example` and add your Groq key, then run:
 
 ```powershell
 docker compose up --build
 ```
 
-- UI: http://localhost:8501
-- API: http://localhost:8001
-- SQLite data persists in the local `data/` directory.
+| Service | Local URL |
+|---|---|
+| Streamlit UI | [http://localhost:8501](http://localhost:8501) |
+| FastAPI | [http://localhost:8001](http://localhost:8001) |
+| API docs | [http://localhost:8001/docs](http://localhost:8001/docs) |
 
-## MCP
+The Compose configuration mounts the local `data/` directory so SQLite data persists outside the containers.
 
-The stdio MCP server command is:
+## Connect through MCP
+
+Start the stdio MCP server:
 
 ```powershell
 uv run llm-workbench-mcp
 ```
+
+Available tools:
+
+- `available_approaches`
+- `execute_benchmark`
+- `retrieve_sweep_results`
 
 Example VS Code configuration (replace the working directory with your absolute project path):
 
@@ -140,36 +219,64 @@ Example VS Code configuration (replace the working directory with your absolute 
 }
 ```
 
-Tools: `available_approaches`, `execute_benchmark`, `retrieve_sweep_results`.
+## Development
 
-## API endpoints
+Install the development dependencies and run the quality checks:
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/health` | Runtime and provider status |
-| POST | `/sweeps` | Run a benchmark sweep |
-| GET | `/sweeps/{sweep_id}` | Retrieve sweep and runs |
-| GET | `/sweeps/{sweep_id}/runs` | Retrieve individual runs |
-
-## Project structure
-
-```text
-config/                 Model pricing configuration
-data/benchmark/         Curated task dataset
-data/calibration/       Judge calibration examples
-docs/                   PDF source documents for RAG
-src/workbench/
-  approaches/           Six approach implementations
-  metrics/              Usage, pricing and quality evaluation
-  providers/            Provider interface and adapters
-  store/                SQLite persistence and data models
-  api.py                FastAPI application
-  runner.py             Benchmark orchestration
-  ui.py                 Streamlit interface
-  mcp_server.py         MCP server and tools
-tests/                  Offline unit and API tests
+```powershell
+uv sync --dev
+uv run ruff check .
+uv run pytest -q
 ```
 
-## License
+The test suite uses deterministic mocks and is designed to run without API keys or network access.
 
-Add a license before distributing this repository publicly.
+GitHub Actions runs Ruff and pytest on pushes to `main` and pull requests targeting `main`.
+
+## Project layout
+
+```text
+.
+├── config/
+│   └── models.yaml           # Model and pricing configuration
+├── data/
+│   ├── benchmark/            # Curated benchmark tasks
+│   └── calibration/          # Judge calibration examples
+├── docs/
+│   ├── adr/                  # Architecture decision records
+│   └── architecture.md       # System architecture
+├── src/workbench/
+│   ├── approaches/           # Six approach implementations
+│   ├── metrics/              # Usage, pricing, and evaluation
+│   ├── providers/            # Provider interface and adapters
+│   ├── store/                # SQLite persistence and models
+│   ├── api.py                # FastAPI application
+│   ├── runner.py             # Benchmark orchestration
+│   ├── ui.py                 # Streamlit interface
+│   └── mcp_server.py         # MCP server and tools
+└── tests/                    # Unit and API tests
+```
+
+## Important limitations and result integrity
+
+- **No fabricated pricing:** model prices are configured in `config/models.yaml`. Unknown prices remain `null`; cost is not calculated when pricing is unknown.
+- **RAG implementation:** retrieval currently uses keyword overlap over text extracted from PDFs in `docs/`. It is not embedding-based or vector-database retrieval.
+- **ReAct tool scope:** the calculator supports basic arithmetic only; it is not general-purpose code execution.
+- **Judge cost:** judge usage is measured separately, but judge cost remains unknown until its pricing is verified and configured.
+- **Provider limits:** Groq rate limits can interrupt a sweep. ReAct and Plan-and-Execute may issue multiple model requests per task.
+- **Sweep execution:** the API runs sweeps synchronously. A provider exception can interrupt a sweep; already completed run records remain persisted. The approximate budget estimate cannot guarantee that a single run will stay within the limit.
+- **Benchmark evidence:** a partial pilot validates workflow behavior, not which approach is universally best. No winning approach should be claimed without a sufficiently complete, repeated benchmark and documented evaluation method.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Architecture Decision Records](docs/adr/)
+- [Interview Preparation Guide](docs/interview_guide.md)
+
+---
+
+<div align="center">
+
+**Built to replace LLM guesswork with measured experiments.**
+
+</div>
