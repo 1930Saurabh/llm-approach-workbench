@@ -1,0 +1,24 @@
+services:
+  api:
+    build: .
+    command: ["uv", "run", "python", "-m", "uvicorn", "workbench.api:app", "--host", "0.0.0.0", "--port", "8001"]
+    env_file:
+      - .env
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  ui:
+    build: .
+    command: ["uv", "run", "streamlit", "run", "src/workbench/ui.py", "--server.address", "0.0.0.0", "--server.port", "8501"]
+    env_file:
+      - .env
+    environment:
+      WORKBENCH_API_URL: http://api:8001
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+    restart: unless-stopped
