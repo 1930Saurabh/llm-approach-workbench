@@ -10,7 +10,7 @@ COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev
 
 COPY config ./config
-COPY data/benchmark ./data/benchmark
+COPY data ./data
 COPY docs ./docs
 COPY src ./src
 
