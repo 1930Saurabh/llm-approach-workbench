@@ -397,3 +397,80 @@ def test_rag_executes_and_tracks_retrieval_metrics():
 
 
 
+
+
+
+def test_groq_provider_passes_native_tools_and_parses_tool_calls():
+    client = MagicMock()
+    tool_call = SimpleNamespace(
+        id="call-123",
+        function=SimpleNamespace(
+            name="calculator",
+            arguments='{"input":"847 * 36"}',
+        ),
+    )
+    message = SimpleNamespace(content=None, tool_calls=[tool_call])
+    client.chat.completions.create.return_value = SimpleNamespace(
+        choices=[SimpleNamespace(message=message)],
+        usage=SimpleNamespace(prompt_tokens=20, completion_tokens=10),
+    )
+    provider = GroqProvider(model="test-model", client=client)
+    tools = [{
+        "type": "function",
+        "function": {"name": "calculator"},
+    }]
+
+    response = provider.complete_with_tools(
+        [{"role": "user", "content": "847 * 36"}],
+        ModelParams(),
+        tools,
+    )
+
+    call_args = client.chat.completions.create.call_args.kwargs
+    assert call_args["tools"] == tools
+    assert call_args["tool_choice"] == "auto"
+    assert response.raw_usage["tool_calls"][0]["id"] == "call-123"
+    assert response.raw_usage["tool_calls"][0]["arguments"] == '{"input":"847 * 36"}'
+
+
+def test_react_executes_native_tool_call_and_records_it():
+    class NativeToolProvider(ScriptedProvider):
+        def __init__(self):
+            super().__init__([])
+            self.calls = 0
+
+        def complete_with_tools(self, messages, params, tools):
+            self.received_messages.append(messages)
+            self.calls += 1
+            if self.calls == 1:
+                return LLMResponse(
+                    text="",
+                    input_tokens=12,
+                    output_tokens=4,
+                    latency_ms=1.0,
+                    raw_usage={
+                        "tool_calls": [{
+                            "id": "call-123",
+                            "name": "calculator",
+                            "arguments": '{"input":"847 * 36"}',
+                        }]
+                    },
+                )
+            assert messages[-1]["role"] == "tool"
+            assert messages[-1]["content"] == "30492"
+            return LLMResponse(
+                text="30492",
+                input_tokens=15,
+                output_tokens=3,
+                latency_ms=1.0,
+            )
+
+        def record_tool_call(self):
+            self.tool_calls_recorded = getattr(self, "tool_calls_recorded", 0) + 1
+
+    provider = NativeToolProvider()
+    response = ReActApproach().run(make_task(), provider, ModelParams())
+
+    assert response.text == "30492"
+    assert provider.tool_calls_recorded == 1
+    assert provider.calls == 2
