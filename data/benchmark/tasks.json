@@ -1,0 +1,183 @@
+
+[
+  {
+    "id": "fact-001",
+    "category": "factual_qa",
+    "question": "What is Python?",
+    "reference_answer": "Python is a high-level, general-purpose programming language."
+  },
+  {
+    "id": "fact-002",
+    "category": "factual_qa",
+    "question": "What is an API?",
+    "reference_answer": "An API is an interface that allows software systems to communicate with each other."
+  },
+  {
+    "id": "fact-003",
+    "category": "factual_qa",
+    "question": "What is a relational database?",
+    "reference_answer": "A relational database stores data in tables made up of rows and columns, with relationships between tables."
+  },
+  {
+    "id": "fact-004",
+    "category": "factual_qa",
+    "question": "What is the purpose of an index in a database?",
+    "reference_answer": "A database index improves the speed of data retrieval, usually at the cost of additional storage and write overhead."
+  },
+  {
+    "id": "fact-005",
+    "category": "factual_qa",
+    "question": "What is Retrieval-Augmented Generation?",
+    "reference_answer": "RAG retrieves relevant external information and provides it as context to an LLM when generating an answer."
+  },
+  {
+    "id": "fact-006",
+    "category": "factual_qa",
+    "question": "What is an embedding in machine learning?",
+    "reference_answer": "An embedding is a numerical vector representation of data that captures useful semantic or structural information."
+  },
+  {
+    "id": "fact-007",
+    "category": "factual_qa",
+    "question": "What is the difference between authentication and authorization?",
+    "reference_answer": "Authentication verifies identity, while authorization determines what an authenticated identity is allowed to access."
+  },
+  {
+    "id": "fact-008",
+    "category": "factual_qa",
+    "question": "What is Docker used for?",
+    "reference_answer": "Docker packages applications and their dependencies into containers so they can run consistently across environments."
+  },
+  {
+    "id": "fact-009",
+    "category": "factual_qa",
+    "question": "What is the purpose of a message queue?",
+    "reference_answer": "A message queue enables asynchronous communication between components by storing messages until consumers process them."
+  },
+  {
+    "id": "fact-010",
+    "category": "factual_qa",
+    "question": "What is the Model Context Protocol?",
+    "reference_answer": "MCP is a protocol that standardizes how AI applications connect to external tools, resources, and context providers."
+  },
+  {
+    "id": "reason-001",
+    "category": "reasoning",
+    "question": "A service processes 120 requests per minute. How many requests does it process in 15 minutes at the same rate?",
+    "reference_answer": "1800 requests."
+  },
+  {
+    "id": "reason-002",
+    "category": "reasoning",
+    "question": "A database contains 800 records. If 15 percent are deleted, how many records remain?",
+    "reference_answer": "680 records."
+  },
+  {
+    "id": "reason-003",
+    "category": "reasoning",
+    "question": "A team has 5 developers. Each developer reviews 4 pull requests per day. How many pull requests are reviewed in 6 days?",
+    "reference_answer": "120 pull requests."
+  },
+  {
+    "id": "reason-004",
+    "category": "reasoning",
+    "question": "A task takes 12 seconds to execute. If execution time is reduced by 25 percent, what is the new execution time?",
+    "reference_answer": "9 seconds."
+  },
+  {
+    "id": "reason-005",
+    "category": "reasoning",
+    "question": "All APIs in a system require authentication. Service X is an API. What can be concluded about Service X?",
+    "reference_answer": "Service X requires authentication."
+  },
+  {
+    "id": "reason-006",
+    "category": "reasoning",
+    "question": "A pipeline has three sequential stages taking 2, 5, and 3 seconds. Ignoring overhead, how long does one item take to pass through all stages?",
+    "reference_answer": "10 seconds."
+  },
+  {
+    "id": "reason-007",
+    "category": "reasoning",
+    "question": "A model receives 2000 input tokens and generates 500 output tokens. What is the total token usage?",
+    "reference_answer": "2500 tokens."
+  },
+  {
+    "id": "reason-008",
+    "category": "reasoning",
+    "question": "A cache has a 90 percent hit rate across 1000 requests. How many requests are cache misses?",
+    "reference_answer": "100 requests."
+  },
+  {
+    "id": "reason-009",
+    "category": "reasoning",
+    "question": "A job runs every 8 minutes. How many times does it run in 2 hours if the first run occurs immediately at the start?",
+    "reference_answer": "15 times."
+  },
+  {
+    "id": "reason-010",
+    "category": "reasoning",
+    "question": "A system has 3 independent services with availability of 99 percent each. If all three must be available simultaneously, what is the combined availability, assuming independence?",
+    "reference_answer": "97.0299 percent, approximately 97.03 percent."
+  },
+  {
+    "id": "tool-001",
+    "category": "tool_needed",
+    "question": "Calculate 847 multiplied by 36. Return the numerical result.",
+    "reference_answer": "30492"
+  },
+  {
+    "id": "tool-002",
+    "category": "tool_needed",
+    "question": "Calculate 98765 divided by 25. Return the numerical result.",
+    "reference_answer": "3950.6"
+  },
+  {
+    "id": "tool-003",
+    "category": "tool_needed",
+    "question": "Calculate (125 + 375) multiplied by 18. Return the numerical result.",
+    "reference_answer": "9000"
+  },
+  {
+    "id": "tool-004",
+    "category": "tool_needed",
+    "question": "Calculate 2500 minus 375, then divide the result by 5. Return the numerical result.",
+    "reference_answer": "425"
+  },
+  {
+    "id": "tool-005",
+    "category": "tool_needed",
+    "question": "A server handles 275 requests per second. Calculate how many requests it handles in 48 seconds.",
+    "reference_answer": "13200 requests."
+  },
+  {
+    "id": "tool-006",
+    "category": "tool_needed",
+    "question": "Calculate the total cost of 17 items priced at 249 each. Return the numerical result.",
+    "reference_answer": "4233"
+  },
+  {
+    "id": "tool-007",
+    "category": "tool_needed",
+    "question": "Calculate 18 percent of 4750. Return the numerical result.",
+    "reference_answer": "855"
+  },
+  {
+    "id": "tool-008",
+    "category": "tool_needed",
+    "question": "A dataset has 14400 rows split equally into 24 batches. How many rows are in each batch?",
+    "reference_answer": "600 rows."
+  },
+  {
+    "id": "tool-009",
+    "category": "tool_needed",
+    "question": "Calculate the average of 145, 230, 315, 410, and 500. Return the numerical result.",
+    "reference_answer": "320"
+  },
+  {
+    "id": "tool-010",
+    "category": "tool_needed",
+    "question": "A benchmark makes 6 model calls per task, across 35 tasks and 3 repetitions. Calculate the total number of model calls.",
+    "reference_answer": "630 model calls."
+  }
+]

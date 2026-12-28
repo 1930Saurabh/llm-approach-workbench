@@ -7,7 +7,6 @@ from workbench.approaches.base import BaseApproach
 from workbench.providers.base import LLMProvider, LLMResponse, ModelParams
 from workbench.store.models import Task
 
-
 CALCULATOR_TOOL = {
     "type": "function",
     "function": {
@@ -35,7 +34,7 @@ class ReActApproach(BaseApproach):
 
     def __init__(self, max_tool_calls: int = 3):
         if max_tool_calls < 0:
-            raise ValueError("max_tool_calls cannot be negative")
+            raise TypeError("max_tool_calls cannot be negative")
         self.max_tool_calls = max_tool_calls
 
     def build_messages(self, task: Task) -> list[dict[str, Any]]:
@@ -133,7 +132,7 @@ class ReActApproach(BaseApproach):
                         if isinstance(arguments, str):
                             arguments = json.loads(arguments)
                         if not isinstance(arguments, dict):
-                            raise ValueError("Tool arguments must be an object")
+                            raise TypeError("Tool arguments must be an object")
                         tool_input = arguments.get("input", "")
                     except (KeyError, TypeError, json.JSONDecodeError, ValueError):
                         tool_input = ""
