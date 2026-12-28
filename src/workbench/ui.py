@@ -1,5 +1,6 @@
 
 import json
+import os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -175,7 +176,9 @@ if "last_result" not in st.session_state:
     st.session_state.last_result = None
 
 if "api_url" not in st.session_state:
-    st.session_state.api_url = "http://127.0.0.1:8001"
+    st.session_state.api_url = os.getenv(
+        "WORKBENCH_API_URL", "http://127.0.0.1:8001"
+    )
 
 if "task_items" not in st.session_state:
     st.session_state.task_items = [
